@@ -173,7 +173,7 @@ const Dashboard = () => {
       estimationText = 'Rata-rata tabungan Anda masih negatif. Coba kurangi pengeluaran!';
     }
   } else if (savingsTarget.amount > 0 && allTimeBalance >= savingsTarget.amount) {
-    estimationText = '🎉 Selamat! Target tabungan Anda sudah tercapai!';
+    estimationText = 'Selamat! Target tabungan Anda sudah tercapai!';
   }
 
   // Biggest Expense This Month
@@ -296,7 +296,7 @@ const Dashboard = () => {
             <div>
               <h2 style={{ margin: 0 }}>Target Tabungan</h2>
               {savingsTarget.name && !isEditingTarget && (
-                <p style={{ margin: '0.25rem 0 0 0', fontWeight: 'bold', opacity: 0.7 }}>🎯 {savingsTarget.name}</p>
+                <p style={{ margin: '0.25rem 0 0 0', fontWeight: 'bold', opacity: 0.7 }}>{savingsTarget.name}</p>
               )}
             </div>
           </div>
@@ -369,7 +369,7 @@ const Dashboard = () => {
             animate={{ opacity: 1 }}
             style={{ marginTop: '0.75rem', fontWeight: '600', fontSize: '0.9rem', opacity: 0.8 }}
           >
-            ⏳ {estimationText}
+            {estimationText}
           </motion.p>
         )}
       </motion.div>

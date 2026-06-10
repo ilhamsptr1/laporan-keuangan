@@ -113,7 +113,7 @@ const Navbar = ({ theme, toggleTheme }) => {
             <div style={{ padding: '1rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {user ? (
                 <>
-                  <span style={{ fontWeight: '600', color: 'var(--text-color)', fontSize: '0.85rem', wordBreak: 'break-all' }}>📧 {user.email}</span>
+                  <span style={{ fontWeight: '600', color: 'var(--text-color)', fontSize: '0.85rem', wordBreak: 'break-all' }}>{user.email}</span>
                   <motion.button 
                     whileTap={{ scale: 0.95 }}
                     onClick={handleLogout} 
