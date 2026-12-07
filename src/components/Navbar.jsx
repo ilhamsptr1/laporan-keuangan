@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 
 const Navbar = ({ theme, toggleTheme }) => {
-  const { user, logout } = useAuth();
+  const { user, isDemo, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -50,7 +50,7 @@ const Navbar = ({ theme, toggleTheme }) => {
             {theme === 'dark' ? <Sun size={20} color="#1a1a1a" /> : <Moon size={20} color="#fff" />}
           </motion.button>
 
-          {user ? (
+          {user && !isDemo ? (
             <>
               <span style={{ fontWeight: '600', color: 'var(--text-color)', fontSize: '0.9rem', maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</span>
               <motion.button 
@@ -65,6 +65,11 @@ const Navbar = ({ theme, toggleTheme }) => {
             </>
           ) : (
             <>
+              {isDemo && (
+                <span style={{ fontWeight: '700', fontSize: '0.8rem', padding: '0.3rem 0.65rem', borderRadius: '6px', border: '2px solid var(--border-color)', backgroundColor: 'var(--primary)', color: '#1a1a1a' }}>
+                  Mode Demo
+                </span>
+              )}
               <Link to="/login" className="neu-button" style={{ backgroundColor: 'var(--panel-bg)', color: 'var(--text-color)' }}>Login</Link>
               <Link to="/register" className="neu-button">Daftar</Link>
             </>
@@ -111,7 +116,7 @@ const Navbar = ({ theme, toggleTheme }) => {
             }}
           >
             <div style={{ padding: '1rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {user ? (
+              {user && !isDemo ? (
                 <>
                   <span style={{ fontWeight: '600', color: 'var(--text-color)', fontSize: '0.85rem', wordBreak: 'break-all' }}>{user.email}</span>
                   <motion.button 

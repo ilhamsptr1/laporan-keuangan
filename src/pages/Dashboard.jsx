@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import { collection, query, where, onSnapshot, addDoc, deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
@@ -6,12 +7,29 @@ import TransactionForm from '../components/TransactionForm';
 import TransactionList from '../components/TransactionList';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { Download, Target, Edit2, Check, X, Search, TrendingDown, Flame } from 'lucide-react';
+import { Download, Target, Edit2, Check, X, Search, TrendingDown, Flame, RotateCcw } from 'lucide-react';
 
 const COLORS = ['#FFD500', '#FF90E8', '#23A094', '#90A8ED', '#B2FBA5', '#FF5C5C'];
+const DEMO_TX_KEY = 'keuanganku_demo_tx_v1';
+const DEMO_TARGET_KEY = 'keuanganku_demo_target_v1';
+
+function buildDefaultDemoTx() {
+  const now = new Date();
+  const makeDate = (daysAgo) => new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - daysAgo)).toISOString();
+  return [
+    { id: 'demo-1', type: 'pemasukan', category: 'Gaji', amount: 6500000, note: 'Gaji Bulanan', date: makeDate(6) },
+    { id: 'demo-2', type: 'pemasukan', category: 'Freelance', amount: 1850000, note: 'Proyek Landing Page Web', date: makeDate(4) },
+    { id: 'demo-3', type: 'pengeluaran', category: 'Makanan', amount: 680000, note: 'Belanja mingguan & makan siang', date: makeDate(3) },
+    { id: 'demo-4', type: 'pengeluaran', category: 'Tagihan', amount: 1150000, note: 'Kos, listrik & internet', date: makeDate(2) },
+    { id: 'demo-5', type: 'pengeluaran', category: 'Transportasi', amount: 340000, note: 'BBM & KRL bulanan', date: makeDate(1) },
+    { id: 'demo-6', type: 'pengeluaran', category: 'Hiburan', amount: 225000, note: 'Nonton bioskop & ngopi', date: makeDate(0) },
+  ];
+}
+
+const DEFAULT_DEMO_TARGET = { name: 'Dana Darurat & Upgrade Laptop', amount: 10000000 };
 
 const Dashboard = () => {
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterMonth, setFilterMonth] = useState('all');
@@ -25,6 +43,21 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!user) return;
+
+    if (isDemo) {
+      try {
+        const rawTx = localStorage.getItem(DEMO_TX_KEY);
+        const parsedTx = rawTx ? JSON.parse(rawTx) : buildDefaultDemoTx();
+        setTransactions(Array.isArray(parsedTx) && parsedTx.length ? parsedTx : buildDefaultDemoTx());
+        const rawTarget = localStorage.getItem(DEMO_TARGET_KEY);
+        setSavingsTarget(rawTarget ? JSON.parse(rawTarget) : DEFAULT_DEMO_TARGET);
+      } catch {
+        setTransactions(buildDefaultDemoTx());
+        setSavingsTarget(DEFAULT_DEMO_TARGET);
+      }
+      setLoading(false);
+      return;
+    }
 
     const qTransactions = query(
       collection(db, 'transactions'),
@@ -58,10 +91,35 @@ const Dashboard = () => {
       unsubTransactions();
       unsubSettings();
     };
-  }, [user]);
+  }, [user, isDemo]);
+
+  const saveDemoTx = (next) => {
+    const sorted = [...next].sort((a, b) => new Date(b.date) - new Date(a.date));
+    setTransactions(sorted);
+    try {
+      localStorage.setItem(DEMO_TX_KEY, JSON.stringify(sorted));
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  const resetDemoData = () => {
+    const fresh = buildDefaultDemoTx();
+    saveDemoTx(fresh);
+    setSavingsTarget(DEFAULT_DEMO_TARGET);
+    try {
+      localStorage.setItem(DEMO_TARGET_KEY, JSON.stringify(DEFAULT_DEMO_TARGET));
+    } catch {
+      // Ignore
+    }
+  };
 
   const handleAddTransaction = async (transaction) => {
     if (!user) return;
+    if (isDemo) {
+      saveDemoTx([{ ...transaction, id: `demo-${Date.now()}` }, ...transactions]);
+      return;
+    }
     try {
       await addDoc(collection(db, 'transactions'), {
         ...transaction,
@@ -74,6 +132,10 @@ const Dashboard = () => {
   };
 
   const handleDeleteTransaction = async (id) => {
+    if (isDemo) {
+      saveDemoTx(transactions.filter((t) => t.id !== id));
+      return;
+    }
     try {
       await deleteDoc(doc(db, 'transactions', id));
     } catch (error) {
@@ -82,11 +144,15 @@ const Dashboard = () => {
   };
 
   const handleEditTransaction = async (id, updatedData) => {
+    const dataToSave = { ...updatedData, amount: parseFloat(updatedData.amount) };
+    if (updatedData.date && !updatedData.date.includes('T')) {
+      dataToSave.date = new Date(updatedData.date).toISOString();
+    }
+    if (isDemo) {
+      saveDemoTx(transactions.map((t) => (t.id === id ? { ...t, ...dataToSave } : t)));
+      return;
+    }
     try {
-      const dataToSave = { ...updatedData, amount: parseFloat(updatedData.amount) };
-      if (updatedData.date && !updatedData.date.includes('T')) {
-        dataToSave.date = new Date(updatedData.date).toISOString();
-      }
       await updateDoc(doc(db, 'transactions', id), dataToSave);
     } catch (error) {
       console.error("Error updating document: ", error);
@@ -97,6 +163,18 @@ const Dashboard = () => {
     if (!user) return;
     const val = parseFloat(newTargetAmount);
     if (isNaN(val) || val <= 0) return setIsEditingTarget(false);
+
+    if (isDemo) {
+      const nextTarget = { name: newTargetName || 'Tabungan Saya', amount: val };
+      setSavingsTarget(nextTarget);
+      try {
+        localStorage.setItem(DEMO_TARGET_KEY, JSON.stringify(nextTarget));
+      } catch {
+        // Ignore
+      }
+      setIsEditingTarget(false);
+      return;
+    }
     
     try {
       await setDoc(doc(db, 'userSettings', user.uid), {
@@ -250,6 +328,43 @@ const Dashboard = () => {
 
   return (
     <div style={{ marginTop: '1rem' }}>
+      {isDemo && (
+        <div
+          className="neu-box"
+          style={{
+            marginBottom: '1.25rem',
+            padding: '0.85rem 1rem',
+            backgroundColor: 'var(--primary)',
+            color: '#1a1a1a',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+          }}
+        >
+          <div style={{ fontSize: '0.9rem', fontWeight: '600' }}>
+            Mode Demo Aktif: coba tambah, edit, hapus transaksi &amp; unduh CSV langsung. Data tersimpan di browser Anda.
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="neu-button"
+              onClick={resetDemoData}
+              style={{ padding: '0.4rem 0.75rem', fontSize: '0.82rem', backgroundColor: '#fff', color: '#1a1a1a' }}
+            >
+              <RotateCcw size={14} /> Reset Demo
+            </button>
+            <Link
+              to="/login"
+              className="neu-button"
+              style={{ padding: '0.4rem 0.75rem', fontSize: '0.82rem', backgroundColor: '#1a1a1a', color: '#fff' }}
+            >
+              Masuk / Daftar
+            </Link>
+          </div>
+        </div>
+      )}
       
       {/* Top Bar: Filter & Export */}
       <div className="dashboard-top-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -378,33 +493,33 @@ const Dashboard = () => {
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}
       >
-        <div className="neu-box" style={{ backgroundColor: 'var(--primary)' }}>
-          <h3 style={{ margin: 0, opacity: 0.8 }}>Total Saldo</h3>
-          <h1 style={{ margin: '0.5rem 0 0 0', fontSize: '2rem' }}>Rp {balance.toLocaleString('id-ID')}</h1>
+        <div className="neu-box neu-bright" style={{ backgroundColor: 'var(--primary)', color: '#1a1a1a' }}>
+          <h3 style={{ margin: 0, opacity: 0.85 }}>Total Saldo</h3>
+          <h1 style={{ margin: '0.5rem 0 0 0', fontSize: 'clamp(1.35rem, 3.5vw, 1.85rem)', wordBreak: 'break-word' }}>Rp {balance.toLocaleString('id-ID')}</h1>
         </div>
         
-        <div className="neu-box" style={{ backgroundColor: 'var(--success)' }}>
-          <h3 style={{ margin: 0, opacity: 0.8 }}>Pemasukan</h3>
-          <h2 style={{ margin: '0.5rem 0 0 0' }}>Rp {totalIncome.toLocaleString('id-ID')}</h2>
+        <div className="neu-box neu-bright" style={{ backgroundColor: 'var(--success)', color: '#1a1a1a' }}>
+          <h3 style={{ margin: 0, opacity: 0.85 }}>Pemasukan</h3>
+          <h2 style={{ margin: '0.5rem 0 0 0', fontSize: 'clamp(1.25rem, 3vw, 1.65rem)', wordBreak: 'break-word' }}>Rp {totalIncome.toLocaleString('id-ID')}</h2>
         </div>
         
-        <div className="neu-box" style={{ backgroundColor: 'var(--secondary)' }}>
-          <h3 style={{ margin: 0, opacity: 0.8 }}>Pengeluaran</h3>
-          <h2 style={{ margin: '0.5rem 0 0 0' }}>Rp {totalExpense.toLocaleString('id-ID')}</h2>
+        <div className="neu-box neu-bright" style={{ backgroundColor: 'var(--secondary)', color: '#1a1a1a' }}>
+          <h3 style={{ margin: 0, opacity: 0.85 }}>Pengeluaran</h3>
+          <h2 style={{ margin: '0.5rem 0 0 0', fontSize: 'clamp(1.25rem, 3vw, 1.65rem)', wordBreak: 'break-word' }}>Rp {totalExpense.toLocaleString('id-ID')}</h2>
         </div>
 
         {/* Pengeluaran Terbesar Bulan Ini */}
-        <div className="neu-box" style={{ backgroundColor: 'var(--danger)' }}>
+        <div className="neu-box neu-bright" style={{ backgroundColor: 'var(--danger)', color: '#1a1a1a' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
             <Flame size={20} />
-            <h3 style={{ margin: 0, opacity: 0.8 }}>Terbesar Bulan Ini</h3>
+            <h3 style={{ margin: 0, opacity: 0.85 }}>Terbesar Bulan Ini</h3>
           </div>
           {biggestExpense ? (
             <div>
-              <h2 style={{ margin: '0 0 0.25rem 0' }}>Rp {biggestExpense.amount.toLocaleString('id-ID')}</h2>
-              <p style={{ margin: 0, fontWeight: 'bold', opacity: 0.8, fontSize: '0.9rem' }}>
+              <h2 style={{ margin: '0 0 0.25rem 0', fontSize: 'clamp(1.25rem, 3vw, 1.65rem)', wordBreak: 'break-word' }}>Rp {biggestExpense.amount.toLocaleString('id-ID')}</h2>
+              <p style={{ margin: 0, fontWeight: 'bold', opacity: 0.85, fontSize: '0.88rem' }}>
                 {biggestExpense.category} {biggestExpense.note ? `• ${biggestExpense.note}` : ''}
               </p>
             </div>

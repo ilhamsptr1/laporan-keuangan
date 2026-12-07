@@ -23,6 +23,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-color: #121212;
   --text-color: #ffffff;
   --border-color: #ffffff;
@@ -69,11 +70,12 @@ body {
   box-shadow: var(--shadow-offset) var(--shadow-offset) 0px 0px var(--border-color);
   padding: 1.5rem;
   transition: all 0.2s ease;
-  color: #1a1a1a;
+  color: var(--text-color);
 }
 
-[data-theme='dark'] .neu-box {
-  color: #1a1a1a; 
+.neu-box.neu-bright,
+.neu-box.neu-bright .neu-label {
+  color: #1a1a1a;
 }
 
 .neu-button {

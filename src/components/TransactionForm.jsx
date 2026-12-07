@@ -9,7 +9,7 @@ const TransactionForm = ({ onAddTransaction }) => {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
 
   const categories = {
-    pemasukan: ['Gaji', 'Bonus', 'Investasi', 'Lainnya'],
+    pemasukan: ['Gaji', 'Freelance', 'Bonus', 'Investasi', 'Lainnya'],
     pengeluaran: ['Makanan', 'Transportasi', 'Hiburan', 'Tagihan', 'Belanja', 'Lainnya']
   };
 
@@ -34,8 +34,8 @@ const TransactionForm = ({ onAddTransaction }) => {
     <motion.div 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="neu-box"
-      style={{ backgroundColor: 'var(--accent)' }}
+      className="neu-box neu-bright"
+      style={{ backgroundColor: 'var(--accent)', color: '#1a1a1a' }}
     >
       <h3>Tambah Transaksi Baru</h3>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>

@@ -7,8 +7,13 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const { login, enterDemo } = useAuth();
   const navigate = useNavigate();
+
+  const handleDemo = () => {
+    enterDemo();
+    navigate('/');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -67,6 +72,16 @@ const Login = () => {
           Masuk Sekarang
         </motion.button>
       </form>
+      <motion.button
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        type="button"
+        onClick={handleDemo}
+        className="neu-button"
+        style={{ width: '100%', marginTop: '0.75rem', backgroundColor: '#fff', color: '#1a1a1a' }}
+      >
+        Coba Mode Demo (Tanpa Daftar)
+      </motion.button>
       <div className="text-center mt-4" style={{ fontWeight: '600', color: '#1a1a1a' }}>
         Belum punya akun? <Link to="/register" style={{ color: '#1a1a1a' }}>Daftar di sini</Link>
       </div>
